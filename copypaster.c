@@ -6,12 +6,16 @@
 #define UNUSED(x) (void)x
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+LRESULT CALLBACK KeyboardProc(int nCode, WPARAM wParam, LPARAM lParam);
+void pasteText(void);
 
 int global_active_state = 0;
 int global_running = 1;
 //FILE *global_file;
 char *global_text[10] = {"text1", "text2"};
 
+static HHOOK hook;
+HWND work_window;
 
 int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLine, int ShowCode)
 {
@@ -52,7 +56,8 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     ShowWindow(hwnd, SW_MINIMIZE);
     
 
-
+    //hook = SetWindowsHookExA(WH_KEYBOARD_LL, KeyboardProc, NULL, 0);
+    
     
     
     MSG msg;
@@ -101,7 +106,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
         {
-            if(iswdigit(wParam))
+            
+            if(isdigit(wParam))
             {
                 char s[2] = {(char)wParam, '\0'};
                 int index;
@@ -130,7 +136,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
                         if (OpenClipboard(hwnd))
                         {
                             EmptyClipboard();
-                            handle = SetClipboardData(CF_UNICODETEXT, glob);
+                            handle = SetClipboardData(CF_TEXT, glob);
                             CloseClipboard();
                         }
                     }
@@ -139,6 +145,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
             }
             ShowWindow(hwnd, SW_MINIMIZE);
             global_active_state = 0;
+            pasteText();
         }
         break;
     case WM_HOTKEY:
@@ -146,6 +153,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         if(GetForegroundWindow() != hwnd)
         {
             global_active_state = 0;
+            work_window = GetForegroundWindow();
         }
 
         if(!global_active_state)
@@ -159,4 +167,38 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         break;
     }
     return DefWindowProcA(hwnd, message, wParam, lParam);
+}
+
+// LRESULT CALLBACK KeyboardProc(int nCode, WPARAM wParam, LPARAM lParam)
+// {
+//     KBDLLHOOKSTRUCT *keybd_struct = (KBDLLHOOKSTRUCT *)lParam;
+//     if(wParam == WM_KEYDOWN)
+//     {
+//         if(keybd_struct->vkCode == 'O')
+//         {
+//             CallNextHookEx(NULL, nCode, WM_PASTE, )
+//         }
+//     }
+// }
+
+//https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput
+void pasteText(void)
+{
+    INPUT inputs[4] = {0};
+
+    inputs[0].type = INPUT_KEYBOARD;
+    inputs[0].ki.wVk = VK_CONTROL;
+
+    inputs[1].type = INPUT_KEYBOARD;
+    inputs[1].ki.wVk = 'V';
+
+    inputs[2].type = INPUT_KEYBOARD;
+    inputs[2].ki.wVk = 'V';
+    inputs[2].ki.dwFlags = KEYEVENTF_KEYUP;
+
+    inputs[3].type = INPUT_KEYBOARD;
+    inputs[3].ki.wVk = VK_CONTROL;
+    inputs[3].ki.dwFlags = KEYEVENTF_KEYUP;
+
+    SendInput(ARRAYSIZE(inputs), inputs, sizeof(INPUT));
 }

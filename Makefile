@@ -1,4 +1,4 @@
-REM https://github.com/Goldan32/c-build-systems/blob/master/windows/Makefile
+# https://github.com/Goldan32/c-build-systems/blob/master/windows/Makefile
 
 
 SHELL = cmd
@@ -10,7 +10,7 @@ EXE_DIR := .
 
 SRC := copypaster.c
 OBJ := $(SRC:%.c=$(OBJ_DIR)\\%.o)
-EXE := $(EXE_DIR)\copypaste.exe
+EXE := $(EXE_DIR)\copypaster.exe
 
 ERRORS = -Wall -Wextra
 
