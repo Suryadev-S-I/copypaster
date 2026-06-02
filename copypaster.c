@@ -4,15 +4,19 @@
 #include<assert.h>
 
 #define UNUSED(x) (void)x
+#define MAX_TEXT_COUNT 10
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 LRESULT CALLBACK KeyboardProc(int nCode, WPARAM wParam, LPARAM lParam);
+
 void pasteText(void);
+void getAllTexts(char *out_buffer[], const char *file_name);
+int my_strlength(char str[], int max_length);
 
 int global_active_state = 0;
 int global_running = 1;
-//FILE *global_file;
-char *global_text[10] = {"text1", "text2"};
+char *global_texts[MAX_TEXT_COUNT];
+// FILE *global_file;
 
 static HHOOK hook;
 HWND work_window;
@@ -22,7 +26,7 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     UNUSED(PrevInstance);
     UNUSED(CommandLine);
     UNUSED(ShowCode);
-    //global_file = fopen("log.txt", "w");
+    // global_file = fopen("log.txt", "w");
     //assert(global_file != NULL);
 
     const char CLASS_NAME[]  = "Text";
@@ -52,18 +56,15 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     {
         return 0;
     }
-    RegisterHotKey(hwnd, 1, MOD_NOREPEAT, 'W');
+    RegisterHotKey(hwnd, 1, MOD_NOREPEAT, VK_OEM_3);
     ShowWindow(hwnd, SW_MINIMIZE);
     
-
-    //hook = SetWindowsHookExA(WH_KEYBOARD_LL, KeyboardProc, NULL, 0);
-    
-    
+    getAllTexts(global_texts, "text.txt");
     
     MSG msg;
     while(global_running)
     {
-        GetMessage(&msg, hwnd, 0, 0);
+        GetMessageA(&msg, hwnd, 0, 0);
         TranslateMessage(&msg);
         DispatchMessageA(&msg);
         //if(isWin)
@@ -94,7 +95,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
             PAINTSTRUCT ps;
             HDC hdc = BeginPaint(hwnd, &ps);
 
-            // All painting occurs here, between BeginPaint and EndPaint.
+            // All painting occurs here, between BeginPaint and EndPaint.text with space 1
 
             FillRect(hdc, &ps.rcPaint, (HBRUSH) (COLOR_WINDOW+1));
 
@@ -119,8 +120,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
                 {
                     --index;
                 }
-                int len = lstrlenA(global_text[index]);
-                size_t memsize = (sizeof *global_text) * (len + 1);
+                int len = lstrlenA(global_texts[index]);
+                //fprintf(global_file, "len: %d %s\n", len, global_texts[index]);
+                size_t memsize = (sizeof *global_texts) * (len + 1);
                 HGLOBAL glob = GlobalAlloc(GMEM_MOVEABLE, memsize);
                 
                 if (glob != NULL)
@@ -129,7 +131,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
                     assert(mem);
                     if (mem != NULL)
                     {
-                        memcpy(mem, global_text[index], memsize);
+                        memcpy(mem, global_texts[index], memsize);
                         GlobalUnlock(glob);
                         HANDLE handle = NULL;
                         UNUSED(handle); 
@@ -201,4 +203,45 @@ void pasteText(void)
     inputs[3].ki.dwFlags = KEYEVENTF_KEYUP;
 
     SendInput(ARRAYSIZE(inputs), inputs, sizeof(INPUT));
+}
+
+void getAllTexts(char *out_buffer[], const char *file_name)
+{
+    HANDLE file_handle = CreateFileA(file_name, GENERIC_READ, FILE_SHARE_READ, NULL,
+                                     OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    LARGE_INTEGER file_size;                             
+    DWORD bytesRead;                             
+    GetFileSizeEx(file_handle, &file_size);
+    out_buffer[0] = HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, file_size.QuadPart + 1);
+
+    ReadFile(file_handle, out_buffer[0], file_size.QuadPart, &bytesRead, NULL);
+    
+
+    char *p = out_buffer[0];
+    p[file_size.QuadPart] = '\0';
+    for(int i = 1; i < MAX_TEXT_COUNT; i++)
+    {
+        while(*p != '\n')
+        {
+            ++p;
+        }
+        *(p-1) = '\0'; //removes carriage return
+        *p++ = '\0';
+        out_buffer[i] = p;
+        //fprintf(global_file, "char: %c, %d, position: %d\n", *p, *p, (p - (char *)out_buffer));
+        //fprintf(global_file, "c: %c, i:%d, pos: %d\n", *p, i, p - out_buffer[0]);
+    }
+
+    CloseHandle(file_handle);
+
+}
+
+int my_strlength(char str[], int max_length)
+{
+    int length = 0;
+    while((*str++) && (max_length <= 0) ? 1: (length <= max_length))
+    {
+        length++;
+    }
+    return length;
 }
