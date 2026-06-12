@@ -14,9 +14,9 @@ EXE := $(EXE_DIR)\copypaster.exe
 
 ERRORS = -Wall -Wextra
 
-INCLUDE_DIR := -I
-LINK_DIR := -L
-LDFLAGS := 
+INCLUDE_DIR := -IC:\Study\C_Projects_Windows\utilities\include
+LINK_DIR := -LC:\Study\C_Projects_Windows\utilities\lib
+LDFLAGS := -lmyutils
 
 optimization :=
 

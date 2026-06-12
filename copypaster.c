@@ -2,7 +2,8 @@
 //Display text in the window, if shown
 
 
-#include <windows.h>
+#include<windows.h>
+#include<io.h>
 #include<stdio.h>
 #include<ctype.h>
 #include<assert.h>
@@ -20,10 +21,12 @@ int my_strlength(char str[], int max_length);
 int global_active_state = 0;
 int global_running = 1;
 char *global_texts[MAX_TEXT_COUNT];
-FILE *global_file;
 
-static HHOOK hook;
-// HWND work_window;
+#ifdef DEBUG
+FILE *console;
+#endif
+
+
 HWND global_hwnd;
 
 int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLine, int ShowCode)
@@ -31,13 +34,18 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     UNUSED(PrevInstance);
     UNUSED(CommandLine);
     UNUSED(ShowCode);
-    global_file = fopen("log.txt", "w");
-    assert(global_file != NULL);
+
+    //Gets handle of the terminal and converts it into FILE *
+#ifdef DEBUG
+    int fd = _open_osfhandle((long)GetStdHandle(STD_OUTPUT_HANDLE), _O_TEXT);
+    console = _fdopen(fd, "w");
+    assert(console != NULL);
+#endif
 
     const char CLASS_NAME[]  = "Text";
     
     WNDCLASS wc = {0};
-    wc.lpfnWndProc   = WindowProc;//WindowProc;
+    wc.lpfnWndProc   = WindowProc;
     wc.hInstance     = Instance;
     wc.lpszClassName = CLASS_NAME;
     RegisterClassA(&wc);
@@ -64,6 +72,7 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     // RegisterHotKey(global_hwnd, 1, MOD_NOREPEAT, VK_OEM_3);
     ShowWindow(global_hwnd, SW_MINIMIZE);
 
+    static HHOOK hook;
     hook = SetWindowsHookExA(WH_KEYBOARD_LL, KeyboardProc, NULL, 0);
     
     getAllTexts(global_texts, "text.txt");
@@ -74,7 +83,6 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
         GetMessageA(&msg, NULL, 0, 0);
         TranslateMessage(&msg);
         DispatchMessageA(&msg);
-        //if(isWin)
     }
 
     return 0;
@@ -135,10 +143,9 @@ LRESULT CALLBACK KeyboardProc(int nCode, WPARAM wParam, LPARAM lParam)
         if((!global_active_state) && (keybd_struct->vkCode == VK_OEM_3))
         {
             global_active_state = 1;
-            // fprintf(global_file, "KeyboardProc\n");
-            // fflush(global_file);
+            
             return 1;
-        }else if(isdigit(keybd_struct->vkCode))
+        }else if(global_active_state && isdigit(keybd_struct->vkCode))
         {
             SendMessageA(global_hwnd, WM_USER, (WPARAM)keybd_struct->vkCode, 0);
             global_active_state = 0;
@@ -212,8 +219,7 @@ int my_strlength(char str[], int max_length)
 
 
 //Old code.
-
-
+//Kept in case I decide make the window visible
 
 // LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 // {
@@ -263,7 +269,7 @@ int my_strlength(char str[], int max_length)
 //                     --index;
 //                 }
 //                 int len = lstrlenA(global_texts[index]);
-//                 //fprintf(global_file, "len: %d %s\n", len, global_texts[index]);
+//                 //fprintf(console, "len: %d %s\n", len, global_texts[index]);
 //                 size_t memsize = (sizeof *global_texts) * (len + 1);
 //                 HGLOBAL glob = GlobalAlloc(GMEM_MOVEABLE, memsize);
                 
