@@ -151,6 +151,7 @@ LRESULT CALLBACK KeyboardProc(int nCode, WPARAM wParam, LPARAM lParam)
             global_active_state = 0;
             return 1;
         }
+        global_active_state = 0;
     }
     
     return CallNextHookEx(NULL, nCode, wParam, lParam);

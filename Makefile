@@ -21,10 +21,10 @@ LDFLAGS := -lmyutils
 optimization :=
 
 build: $(OBJ)
-	$(CC) -o $(EXE) $(ERRORS) $(optimization) $(INCLUDE_DIR) $(LINK_DIR) $^	$(LDFLAGS)
+	$(CC) -o $(EXE) $(ERRORS) $(optimization) $(INCLUDE_DIR) $(LINK_DIR) $^ $(LDFLAGS)
 
 $(OBJ_DIR)\\%.o:%.cpp
-	$(CC) -c -o $@ $(optimization) $(ERRORS) $(INCLUDE_DIR) $(LINK_DIR) $^	$(LDFLAGS)
+	$(CC) -c -o $@ $(optimization) $(ERRORS) $(INCLUDE_DIR) $(LINK_DIR) $^ $(LDFLAGS)
 
 
 all:
