@@ -2,11 +2,14 @@
 //Display text in the window, if shown
 
 
-#include<windows.h>
-#include<io.h>
+#include<Windows.h>
 #include<stdio.h>
 #include<ctype.h>
 #include<assert.h>
+
+#ifdef DEBUG
+#include<io.h>
+#endif
 
 #define UNUSED(x) (void)x
 #define MAX_TEXT_COUNT 10
@@ -16,7 +19,6 @@ LRESULT CALLBACK KeyboardProc(int nCode, WPARAM wParam, LPARAM lParam);
 
 void pasteText(void);
 void getAllTexts(char *out_buffer[], const char *file_name);
-int my_strlength(char str[], int max_length);
 
 int global_active_state = 0;
 int global_running = 1;
@@ -35,14 +37,14 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     UNUSED(CommandLine);
     UNUSED(ShowCode);
 
-    //Gets handle of the terminal and converts it into FILE *
 #ifdef DEBUG
+    //Gets handle of the terminal and converts it into FILE *
     int fd = _open_osfhandle((long)GetStdHandle(STD_OUTPUT_HANDLE), _O_TEXT);
     console = _fdopen(fd, "w");
     assert(console != NULL);
 #endif
 
-    const char CLASS_NAME[]  = "Text";
+    const char CLASS_NAME[]  = "copypaster";
     
     WNDCLASS wc = {0};
     wc.lpfnWndProc   = WindowProc;
@@ -51,29 +53,31 @@ int CALLBACK WinMain(HINSTANCE Instance, HINSTANCE PrevInstance, LPSTR CommandLi
     RegisterClassA(&wc);
 
     global_hwnd = CreateWindowExA(
-        0,                              // Optional window styles.o
-        CLASS_NAME,                     // Window class
-        "Text",    // Window text
-        WS_OVERLAPPEDWINDOW,            // Window style
+        0,                   // Optional window styles
+        CLASS_NAME,          // Window class
+        NULL,                // Window text
+        WS_OVERLAPPEDWINDOW, // Window style
 
         // Size and position
         CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
 
-        HWND_MESSAGE,       // Parent window    
-        NULL,       // Menu
-        Instance,  // Instance handle
-        NULL        // Additional application data
-        );
+        HWND_MESSAGE, // Parent window
+        NULL,         // Menu
+        Instance,     // Instance handle
+        NULL          // Additional application data
+    );
 
     if (global_hwnd == NULL)
     {
         return 0;
     }
+
     // RegisterHotKey(global_hwnd, 1, MOD_NOREPEAT, VK_OEM_3);
     ShowWindow(global_hwnd, SW_MINIMIZE);
 
-    static HHOOK hook;
-    hook = SetWindowsHookExA(WH_KEYBOARD_LL, KeyboardProc, NULL, 0);
+
+    HHOOK hook = SetWindowsHookExA(WH_KEYBOARD_LL, KeyboardProc, NULL, 0);
+    UNUSED(hook);
     
     getAllTexts(global_texts, "text.txt");
     
@@ -96,12 +100,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPara
         char s[2] = {(char)wParam, '\0'};
         int index;
         sscanf(s, "%d", &index);
-        if(index == 0)
+        
+        --index;
+        if(index == -1)
         {
             index = 9;
-        }else
-        {
-            --index;
         }
         
         int len = lstrlenA(global_texts[index]);
@@ -204,17 +207,6 @@ void getAllTexts(char *out_buffer[], const char *file_name)
     }
 
     CloseHandle(file_handle);
-
-}
-
-int my_strlength(char str[], int max_length)
-{
-    int length = 0;
-    while((*str++) && (max_length <= 0) ? 1: (length <= max_length))
-    {
-        length++;
-    }
-    return length;
 }
 
 

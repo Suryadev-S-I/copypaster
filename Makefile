@@ -14,16 +14,16 @@ EXE := $(EXE_DIR)\copypaster.exe
 
 ERRORS = -Wall -Wextra
 
-INCLUDE_DIR := -IC:\Study\C_Projects_Windows\utilities\include
-LINK_DIR := -LC:\Study\C_Projects_Windows\utilities\lib
-LDFLAGS := -lmyutils
+INCLUDE_DIR := #-IC:\Study\C_Projects_Windows\utilities\include
+LINK_DIR := #-LC:\Study\C_Projects_Windows\utilities\lib
+LDFLAGS := #-lmyutils
 
-optimization :=
+optimization := -O3
 
-build: $(OBJ)
+build:$(OBJ)
 	$(CC) -o $(EXE) $(ERRORS) $(optimization) $(INCLUDE_DIR) $(LINK_DIR) $^ $(LDFLAGS)
 
-$(OBJ_DIR)\\%.o:%.cpp
+$(OBJ_DIR)/%.o:%.c
 	$(CC) -c -o $@ $(optimization) $(ERRORS) $(INCLUDE_DIR) $(LINK_DIR) $^ $(LDFLAGS)
 
 
